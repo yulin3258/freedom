@@ -1,0 +1,8 @@
+/*
+!/.gitignore
+!/README.md
+!/public/
+!/public/**
+!/.github/
+!/.github/workflows/
+!/.github/workflows/pages.yml

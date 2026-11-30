@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111315">
+  <title>Freedom Monitor · 公开市场观察</title>
+  <link rel="stylesheet" href="./public.css">
+</head>
+<body class="public-site">
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#market" aria-label="Freedom Monitor 首页"><span class="brand-mark">F<span>/</span>M</span><span class="brand-name">FREEDOM <em>MONITOR</em></span></a>
+      <div class="header-right"><span class="market-dot" aria-hidden="true"></span><span class="header-label">公开市场 · 日终观察</span></div>
+    </header>
+    <main class="page-shell">
+      <section id="unlock-section" class="unlock-section surface" aria-labelledby="unlock-title">
+        <p class="eyebrow">FREEDOM MONITOR</p>
+        <h1 id="unlock-title">解锁市场面板</h1>
+        <p>输入访问密码，在此设备上解密每日市场快照。账户和持仓不在公网版中。</p>
+        <form id="unlock-form">
+          <label for="site-password">访问密码</label>
+          <div class="unlock-controls"><input id="site-password" type="password" required autocomplete="current-password" spellcheck="false"><button type="submit">解锁面板</button></div>
+          <p id="unlock-status" class="unlock-status" role="alert" aria-live="polite"></p>
+        </form>
+      </section>
+      <div id="public-banner" class="demo-banner" role="status" hidden><span class="demo-icon" aria-hidden="true">◇</span><strong>公开数据</strong><span>按各自观测日与来源展示；过期、失败和待取数会明确标记。无账户数据。</span></div>
+      <section id="market" class="market-section" aria-labelledby="market-title" hidden>
+        <div class="section-heading"><h1 id="market-title">市场总览</h1><span id="market-asof" class="section-asof">读取公开快照中…</span></div>
+        <div class="market-tools"><span id="publish-time">由本机采集并发布</span><span>数据为日终观测，非实时行情</span></div>
+        <div id="market-cards" class="market-cards" aria-live="polite"></div>
+      </section>
+      <footer class="page-footer"><span>F / MONITOR</span><span>仅供个人复盘 · 数据日期与来源见各指标</span></footer>
+    </main>
+  </div>
+  <dialog id="angle-dialog" class="workspace-dialog" aria-labelledby="angle-title">
+    <div class="modal-heading"><div><p class="eyebrow">MARKET PERSPECTIVE</p><h2 id="angle-title"></h2><p id="angle-description"></p></div><button id="close-angle" type="button" aria-label="关闭详情">×</button></div>
+    <section class="angle-ai"><div class="section-heading"><h3>AI 解读</h3><span id="angle-ai-date" class="section-asof"></span></div><div id="angle-insight"></div></section>
+    <div id="angle-metrics" class="angle-metrics"></div>
+    <section id="public-expiry" class="surface pressure-calendar" hidden><div class="side-heading"><h3>ETF 期权到期公告</h3><span class="source-tag">上交所</span></div><div id="expiry-content"></div></section>
+  </dialog>
+  <script type="module" src="./public.mjs"></script>
+</body>
+</html>
