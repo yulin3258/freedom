@@ -30,7 +30,9 @@ function state(item) {
 function badge(value) { return `<span class="quality-badge ${value}">${labels[value] || '待取数'}</span>`; }
 function insight(name, detailed=false) {
   const item = snapshot.insights?.[name];
-  if (!item) return '<p class="insight-empty">AI 解读尚未生成。需在本地配置百炼密钥并重新发布。</p>';
+  if (!item) return detailed
+    ? '<p class="insight-empty">AI 解读尚未生成。需在本地配置百炼密钥并重新发布。</p>'
+    : '<p class="insight-empty">AI 解读待生成</p>';
   if (item.state !== 'READY') return `<p class="insight-empty">${esc(item.message || 'AI 解读未生成')}</p>`;
   const date = item.generated_at?.slice(0,10);
   const archived = date && date !== today;
@@ -50,7 +52,7 @@ function card([name,desc,categories], index) {
     <div class="dimension-head"><h2>${esc(name)}</h2><span class="dimension-number">${String(index+1).padStart(2,'0')}</span></div>
     <p class="dimension-context">${esc(desc)}</p><div class="quality-row">${summaries || badge(items.length ? 'READY' : 'PENDING')}</div>
     <p class="dimension-summary">${statement}</p>
-    <ul>${shown.map(x=>`<li><span>${esc(x.name)}<small>${esc(x.observation_date || (state(x)==='ERROR' ? x.error_message || '来源失败' : '无观测日'))}</small></span><strong>${esc(x.display_value || '—')} ${badge(state(x))}</strong></li>`).join('') || '<li class="muted-trend">等待公开数据接入</li>'}</ul>
+    ${shown.length ? `<ul>${shown.map(x=>`<li><span>${esc(x.name)}<small>${esc(x.observation_date || (state(x)==='ERROR' ? x.error_message || '来源失败' : '无观测日'))}</small></span><strong>${esc(x.display_value || '—')} ${badge(state(x))}</strong></li>`).join('')}</ul>` : ''}
     <div class="card-ai">${insight(name)}</div><div class="dimension-actions"><button type="button" data-angle="${esc(name)}">查看详情 ↗</button></div>
   </article>`;
 }
