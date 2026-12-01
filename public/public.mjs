@@ -110,6 +110,7 @@ async function unlock(event) {
     }
     snapshot=await decryptSnapshot(encryptedSnapshot,input.value);
     input.value='';
+    input.blur();
     renderSnapshot();
   }catch(error){
     $('#unlock-status').textContent=error.name==='OperationError'?'密码错误或快照损坏':error.message;
@@ -120,4 +121,4 @@ async function unlock(event) {
 }
 $('#close-angle').addEventListener('click',()=>$('#angle-dialog').close());
 $('#unlock-form').addEventListener('submit',unlock);
-$('#site-password').focus();
+if (!window.matchMedia('(max-width: 680px)').matches) $('#site-password').focus();
