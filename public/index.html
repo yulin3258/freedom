@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111315">
   <title>Freedom Monitor · 公开市场观察</title>
-  <link rel="stylesheet" href="./public.css?v=b306c10d1c8a">
+  <link rel="stylesheet" href="./public.css?v=5b623ae9e143">
 </head>
 <body class="public-site">
   <div class="app-shell">
@@ -28,6 +28,8 @@
       <section id="market" class="market-section" aria-labelledby="market-title" hidden>
         <div class="section-heading"><h1 id="market-title">市场总览</h1><span id="market-asof" class="section-asof">读取公开快照中…</span></div>
         <div class="market-tools"><span id="publish-time">由本机采集并发布</span><span>数据为日终观测，非实时行情</span></div>
+        <div class="snapshot-toolbar"><label for="snapshot-date">查看日期 <select id="snapshot-date" aria-label="选择已发布的快照日期"></select></label><span id="snapshot-note">读取历史日期中…</span></div>
+        <p id="snapshot-status" class="snapshot-status" role="alert" aria-live="polite"></p>
         <div id="market-cards" class="market-cards" aria-live="polite"></div>
       </section>
       <footer class="page-footer"><span>F / MONITOR</span><span>仅供个人复盘 · 数据日期与来源见各指标</span></footer>
@@ -39,6 +41,6 @@
     <div id="angle-metrics" class="angle-metrics"></div>
     <section id="public-expiry" class="surface pressure-calendar" hidden><div class="side-heading"><h3>ETF 期权到期公告</h3><span class="source-tag">上交所</span></div><div id="expiry-content"></div></section>
   </dialog>
-  <script type="module" src="./public.mjs?v=e011c8c7e8e4"></script>
+  <script type="module" src="./public.mjs?v=354cb784904d"></script>
 </body>
 </html>

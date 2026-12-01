@@ -12,7 +12,10 @@ const angles = [
 const labels = {READY:'已取得',STALE:'已过期',ERROR:'取数失败',PENDING:'待取数',EXPIRED:'已到期'};
 const today = new Date().toLocaleDateString('sv-SE', {timeZone:'Asia/Shanghai'});
 let snapshot;
-let encryptedSnapshot;
+let archiveIndex;
+let activeDate;
+let accessPassword;
+const viewDate = () => activeDate===archiveIndex?.latest ? today : snapshot?.reference_date || today;
 const decodeBase64 = value => Uint8Array.from(atob(value), character => character.charCodeAt(0));
 async function decryptSnapshot(encrypted, password) {
   if (encrypted.version !== 1 || encrypted.kdf !== 'PBKDF2-SHA256' || encrypted.iterations !== 600000) throw new Error('加密快照格式无效');
@@ -24,7 +27,8 @@ async function decryptSnapshot(encrypted, password) {
 function state(item) {
   if (item.quality_state === 'ERROR') return 'ERROR';
   if (item.quality_state !== 'READY' || !item.observation_date) return 'PENDING';
-  const age = (Date.parse(today + 'T00:00:00Z') - Date.parse(item.observation_date + 'T00:00:00Z')) / 86400000;
+  const reference = viewDate();
+  const age = (Date.parse(reference + 'T00:00:00Z') - Date.parse(item.observation_date + 'T00:00:00Z')) / 86400000;
   return age < 0 || age > 4 ? 'STALE' : 'READY';
 }
 function badge(value) { return `<span class="quality-badge ${value}">${labels[value] || '待取数'}</span>`; }
@@ -61,7 +65,7 @@ function expiryMarkup() {
   if(data.quality_state==='ERROR') return `<p class="error-copy">公告取数失败：${esc(data.error_message)}</p>`;
   if(!data.events?.length) return '<p>暂无已确认的到期公告。</p>';
   return data.events.map(event=>{
-    const expired=event.expiry_date < today;
+    const expired=event.expiry_date < viewDate();
     return `<div class="expiry-event"><div><span>最后交易日 / 行权日 / 到期日</span><time>${esc(event.expiry_date)}</time> ${badge(expired?'EXPIRED':'READY')}</div><div>${(event.underlyings||[]).map(x=>esc(x.name)).join(' · ')}<p>公告 ${esc(event.published_date)} · 快照查询截至 ${esc(data.reference_date || '未知')}</p></div><a class="pressure-link" href="${esc(event.source_url)}" target="_blank" rel="noopener noreferrer">公告原文 ↗</a></div>`;
   }).join('');
 }
@@ -92,9 +96,31 @@ function renderSnapshot() {
   $('#market').hidden=false;
   $('#publish-time').textContent=`本机生成 ${snapshot.generated_at?.replace('T',' ') || '未知'}（北京时间）`;
   const last=snapshot.indicators.filter(x=>x.display_value).map(x=>x.observation_date).filter(Boolean).sort().at(-1);
-  $('#market-asof').textContent=last?`最新公开观测 ${last} · 各指标日期独立`:'暂无有效公开观测';
+  $('#market-asof').textContent=last?`快照日期 ${snapshot.reference_date} · 最近观测 ${last} · 各指标日期独立`:`快照日期 ${snapshot.reference_date} · 暂无有效公开观测`;
+  $('#snapshot-date').value=activeDate;
+  $('#snapshot-note').textContent=activeDate===archiveIndex.latest ? '当前最新发布' : `历史快照 · 最新发布 ${archiveIndex.latest}`;
   $('#market-cards').innerHTML=angles.map(card).join('');
-  $('#market-cards').addEventListener('click',e=>{const button=e.target.closest('[data-angle]');if(button) openAngle(button.dataset.angle);});
+}
+async function fetchJson(path) {
+  const response=await fetch(path,{cache:'no-store'});
+  if(!response.ok) throw new Error(`数据下载失败：HTTP ${response.status}`);
+  return response.json();
+}
+function validateArchiveIndex(index) {
+  const validDay=value=>typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value+'T00:00:00Z'));
+  if(index?.version!==1 || !Array.isArray(index.dates) || !index.dates.length ||
+     index.dates.some(day=>!validDay(day)) ||
+     index.dates.some((day,i)=>i>0 && index.dates[i-1]>=day) ||
+     index.latest!==index.dates.at(-1)) throw new Error('历史日期目录无效');
+  return index;
+}
+async function loadSnapshot(day,password) {
+  if(!archiveIndex.dates.includes(day)) throw new Error('该日期未发布快照');
+  const encrypted=await fetchJson(`./snapshots/${day}.enc.json`);
+  const result=await decryptSnapshot(encrypted,password);
+  if(result.schema_version!==1 || result.reference_date!==day || !Array.isArray(result.indicators) ||
+     result.indicators.some(item=>item.source!=='PUBLIC')) throw new Error('公开快照内容与日期不符');
+  return result;
 }
 async function unlock(event) {
   event.preventDefault();
@@ -103,14 +129,15 @@ async function unlock(event) {
   button.disabled=true;
   $('#unlock-status').textContent='正在解锁…';
   try {
-    if(!encryptedSnapshot) {
-      const response=await fetch('./public-market.enc.json',{cache:'no-store'});
-      if(!response.ok) throw new Error(`快照下载失败：HTTP ${response.status}`);
-      encryptedSnapshot=await response.json();
-    }
-    snapshot=await decryptSnapshot(encryptedSnapshot,input.value);
+    archiveIndex=validateArchiveIndex(await fetchJson('./snapshots/index.json'));
+    const decrypted=await loadSnapshot(archiveIndex.latest,input.value);
+    accessPassword=input.value;
+    snapshot=decrypted;
+    activeDate=archiveIndex.latest;
+    $('#snapshot-date').replaceChildren(...archiveIndex.dates.slice().reverse().map(day=>new Option(day+(day===archiveIndex.latest?' · 最新':''),day)));
     input.value='';
     input.blur();
+    $('#unlock-status').textContent='';
     renderSnapshot();
   }catch(error){
     $('#unlock-status').textContent=error.name==='OperationError'?'密码错误或快照损坏':error.message;
@@ -119,6 +146,27 @@ async function unlock(event) {
     button.disabled=false;
   }
 }
+async function selectSnapshot(event) {
+  const selector=event.currentTarget;
+  const previous=activeDate;
+  selector.disabled=true;
+  $('#snapshot-status').textContent='正在读取该日快照…';
+  try {
+    const selected=await loadSnapshot(selector.value,accessPassword);
+    if($('#angle-dialog').open) $('#angle-dialog').close();
+    snapshot=selected;
+    activeDate=selector.value;
+    renderSnapshot();
+    $('#snapshot-status').textContent='';
+  }catch(error){
+    selector.value=previous;
+    $('#snapshot-status').textContent=`切换失败：${error.message}`;
+  }finally{
+    selector.disabled=false;
+  }
+}
 $('#close-angle').addEventListener('click',()=>$('#angle-dialog').close());
+$('#market-cards').addEventListener('click',e=>{const button=e.target.closest('[data-angle]');if(button) openAngle(button.dataset.angle);});
+$('#snapshot-date').addEventListener('change',selectSnapshot);
 $('#unlock-form').addEventListener('submit',unlock);
 if (!window.matchMedia('(max-width: 680px)').matches) $('#site-password').focus();

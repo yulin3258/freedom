@@ -1,6 +1,6 @@
 # Freedom Monitor · 公开市场观察
 
-这个仓库只保存静态页面和加密后的公开市场数据快照。`public/` 是 GitHub Pages 的部署产物；数据由本机采集、用本机保存的访问密码加密后推送。页面不包含账户、持仓或本机 API。
+这个仓库只保存静态页面和加密后的公开市场数据快照。`public/` 是 GitHub Pages 的部署产物；数据由本机采集、用本机保存的访问密码加密后推送。每个成功发布的日期保存在 `public/snapshots/YYYY-MM-DD.enc.json`，`public/snapshots/index.json` 提供日期选择，`public/public-market.enc.json` 是兼容旧页面的最新快照。页面不包含账户、持仓或本机 API。
 
 访问密码只在浏览器中解锁市场数据；静态页面代码仍然公开，这不是服务器端账户认证。不要将账户或持仓数据放入这个站点。旧提交中曾包含未加密的公开市场快照，但没有账户或持仓数据。
 
