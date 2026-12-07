@@ -92,7 +92,6 @@ function openAngle(name) {
 function renderSnapshot() {
   if(snapshot.schema_version!==1 || !Array.isArray(snapshot.indicators) || snapshot.indicators.some(x=>x.source!=='PUBLIC')) throw new Error('公开数据格式无效');
   $('#unlock-section').hidden=true;
-  $('#public-banner').hidden=false;
   $('#market').hidden=false;
   $('#publish-time').textContent=`本机生成 ${snapshot.generated_at?.replace('T',' ') || '未知'}（北京时间）`;
   const last=snapshot.indicators.filter(x=>x.display_value).map(x=>x.observation_date).filter(Boolean).sort().at(-1);
