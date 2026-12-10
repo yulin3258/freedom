@@ -159,6 +159,7 @@
 .snapshot-status{margin:0 0 10px}
 .snapshot-status:empty{display:none}
 .snapshot-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:13px;color:var(--muted);font-size:12px}
+.snapshot-toolbar[hidden],.snapshot-editions[hidden]{display:none}
 .snapshot-toolbar label{display:flex;align-items:center;gap:8px;white-space:nowrap}
 .snapshot-toolbar select{min-height:36px;padding:6px 9px}
 .snapshot-editions{margin-left:auto}

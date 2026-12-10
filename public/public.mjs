@@ -75,7 +75,8 @@ function readingState(item, reference) {
 }
 
 function viewDate() {
-  return snapshot.reference_date === archiveIndex.latest ? today() : snapshot.reference_date;
+  const current = snapshot.reference_date === archiveIndex.latest && (!snapshot.close || activeEdition === 'backfill');
+  return current ? today() : snapshot.reference_date;
 }
 
 function openAngle(id) {
