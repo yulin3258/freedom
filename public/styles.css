@@ -141,6 +141,22 @@
 }
 .market-views-waiting button:hover { background: #25302c; }
 
+.indicator-row .trend-cell{height:auto;min-height:42px;min-width:0;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px}
+.indicator-row .trend-cell svg{height:27px;max-width:140px}
+.indicator-history-meta{display:block;color:var(--subtle);font-size:9px;line-height:1.45;overflow-wrap:anywhere}
+.percentile-cell .percentile-track{display:block;margin:3px 0}
+.percentile-mobile-label{display:none}
+.detail-chart-heading{gap:8px;align-items:baseline}
+.detail-chart-heading span:last-child{text-align:right}
+.detail-chart-empty.indicator-history-empty{min-height:46px;height:auto;padding:8px;border-color:var(--border);background:var(--panel-soft);color:var(--muted)}
+.detail-field-note,.detail-history-note{display:block;color:var(--muted);font-size:11px;line-height:1.45;margin:5px 0 0}
+@media(max-width:680px){
+  .indicator-row .trend-cell{grid-row:2 / span 2;width:min(calc(100% - 12px),165px);min-height:29px}
+  .indicator-row .percentile-cell{display:block;grid-column:2;grid-row:3;text-align:right}
+  .percentile-cell .percentile-track{margin-left:auto;max-width:65px;height:4px}
+  .percentile-mobile-label{display:inline;color:var(--subtle);font-size:10px}
+}
+
 .public-site [hidden]{display:none}
 .unlock-section{width:min(440px,100%);margin:clamp(48px,12vh,130px) auto;padding:clamp(20px,4vw,30px)}
 .unlock-section h1{font-size:25px;margin:4px 0 12px}
