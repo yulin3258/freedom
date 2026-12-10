@@ -1,13 +1,10 @@
 import {
-  angleEvidenceMarkup, evidenceFor, insightMarkup, loadMarketViews, marketOverviewMarkup,
+  angleEvidenceMarkup, dailyFreshnessDate, evidenceFor, insightMarkup, isMarketDate, loadMarketViews, marketOverviewMarkup, metricForDate,
   optionExpiryMarkup, optionRatiosMarkup,
-} from './market-views.mjs?v=da6b287ca70b';
+} from './market-views.mjs?v=783f17dec501';
 
 const $ = selector => document.querySelector(selector);
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
-const timestamp = day => Date.parse(`${day}T00:00:00Z`);
-const validDay = day => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)
-  && Number.isFinite(timestamp(day)) && new Date(timestamp(day)).toISOString().slice(0, 10) === day;
 const isObject = value => value && typeof value === 'object' && !Array.isArray(value);
 const allowedSources = new Set(['PUBLIC', 'TUSHARE']);
 
@@ -22,7 +19,7 @@ let readings = [];
 export function validateArchiveIndex(index) {
   const dates = index?.dates;
   if (index?.version !== 2 || !Array.isArray(dates) || !dates.length
-      || dates.some((day, position) => !validDay(day) || (position > 0 && dates[position - 1] >= day))
+      || dates.some((day, position) => !isMarketDate(day) || (position > 0 && dates[position - 1] >= day))
       || index.latest !== dates.at(-1)) {
     throw new Error('历史日期目录无效');
   }
@@ -63,20 +60,9 @@ async function decryptSnapshot(encrypted, password) {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-function readingState(item, reference) {
-  if (['ERROR', 'PARTIAL'].includes(item.quality_state)) return item.quality_state;
-  if (item.quality_state !== 'READY' || !validDay(item.observation_date)) return 'PENDING';
-  if (item.valid_through) {
-    if (!validDay(item.valid_through)) return 'PENDING';
-    return item.observation_date <= reference && reference <= item.valid_through ? 'READY' : 'STALE';
-  }
-  const age = (timestamp(reference) - timestamp(item.observation_date)) / 86400000;
-  return age < 0 || age > 4 ? 'STALE' : 'READY';
-}
-
 function viewDate() {
   const current = snapshot.reference_date === archiveIndex.latest && (!snapshot.close || activeEdition === 'backfill');
-  return current ? today() : snapshot.reference_date;
+  return current ? dailyFreshnessDate(snapshot.reference_date) : snapshot.reference_date;
 }
 
 function openAngle(id) {
@@ -112,7 +98,7 @@ function renderSnapshot() {
   const day = snapshot.reference_date;
   const edition = snapshotEdition(snapshot, activeEdition);
   const reference = viewDate();
-  readings = edition.indicators.map(item => ({ ...item, data_state: readingState(item, reference) }));
+  readings = edition.indicators.map(item => metricForDate(item, reference, day));
   const latest = readings.filter(item => item.display_value).map(item => item.observation_date).filter(Boolean).sort().at(-1);
   $('#market-asof').textContent = latest ? `最新观测 ${latest} · 非实时行情` : '等待真实数据';
   $('#header-date').textContent = `快照 · ${day}`;

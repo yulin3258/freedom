@@ -85,7 +85,7 @@
 .quality-badge.ERROR{border-color:#8b584e;background:#3a2422;color:#f2a79c}
 .quality-badge.STALE{border-color:#87734b;background:#392f1d;color:#e8cb92}
 .quality-badge.PARTIAL{border-color:#a17b30;background:#443419;color:#ffdb85}
-.quality-badge.DEMO,.quality-badge.PENDING{border-color:#5b6060;background:#292e2d;color:#b7c0bb}
+.quality-badge.DEMO,.quality-badge.PENDING,.quality-badge.REFERENCE{border-color:#5b6060;background:#292e2d;color:#b7c0bb}
 .card-ai{margin:4px 0 10px;padding:8px 10px;border-left:2px solid #85b392;background:#17211d;font-size:11px;color:#c4d7c9;line-height:1.5}
 .card-ai .insight-sections{display:grid;grid-template-columns:1fr;gap:5px}.card-ai .insight-sections>div{padding:0;border:0}.card-ai .insight-sections>div:nth-child(4){display:none}
 .card-ai .insight-sections strong{display:block;font-size:10px;color:#91b69b}

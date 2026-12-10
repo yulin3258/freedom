@@ -8,6 +8,46 @@ export function evidenceFor(view, metrics) {
   return view.metric_ids.flatMap(id => metrics.filter(item => item.id === id));
 }
 
+const timestamp = day => Date.parse(`${day}T00:00:00Z`);
+
+export function dailyFreshnessDate(snapshotDate, now = new Date()) {
+  const cutoff = new Date(now.getTime() - (18 * 60 + 30) * 60 * 1000)
+    .toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
+  return cutoff > snapshotDate ? cutoff : snapshotDate;
+}
+
+export function isMarketDate(day) {
+  if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const time = timestamp(day);
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === day;
+}
+
+function metricState(item, reference, snapshotDate) {
+  const { data_state: state, quality_state: quality, observation_date: observed, valid_through: expiry } = item;
+  if (quality === 'ERROR' || quality === 'PARTIAL') return quality;
+  const cutoff = snapshotDate < reference ? snapshotDate : reference;
+  if (state === 'PENDING' || quality !== 'READY' || !isMarketDate(observed) || observed > cutoff) return 'PENDING';
+  if ([item.published_date, item.release_date].some(day => isMarketDate(day) && day > cutoff)) return 'PENDING';
+  if (expiry && !isMarketDate(expiry)) return 'PENDING';
+  if (expiry && reference > expiry) return 'STALE';
+  if (state === 'REFERENCE' || item.id === 'liquidity.pboc.repo_rate') {
+    return observed === reference ? 'READY' : 'REFERENCE';
+  }
+  if (expiry) return 'READY';
+  return state === 'STALE' || timestamp(reference) - timestamp(observed) > 4 * 86400000 ? 'STALE' : 'READY';
+}
+
+export function metricForDate(item, reference, snapshotDate = reference) {
+  const data_state = metricState(item, reference, snapshotDate);
+  if (data_state !== 'PENDING') return { ...item, data_state };
+  return {
+    ...item, data_state, value: null, display_value: null, observation_date: null, period_month: null, report_period: null,
+    history: [], observations: [], ranking: null, change_display: null, change_basis: null, percentile: null,
+    percentile_window: null, percentile_quality_state: 'NOT_APPLICABLE', percentile_error_message: null,
+    is_anomalous: false, fetched_at: null, available_at: null,
+  };
+}
+
 function numericReading(items, id) {
   const value = items.find(item => item.id === id)?.value;
   return value == null || value === '' || !Number.isFinite(Number(value)) ? null : Number(value);
@@ -204,7 +244,7 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;',
 }[char]));
 const statusLabels = { ERROR: '取数失败', STALE: '有过期数据', PARTIAL: '数据未齐', PENDING: '待取数' };
-export const stateLabels = {DEMO:'待接入', ERROR:'取数失败', PARTIAL:'数据未齐', STALE:'已过期', PENDING:'待取数', READY:'已取得'};
+export const stateLabels = {DEMO:'待接入', ERROR:'取数失败', PARTIAL:'数据未齐', STALE:'已过期', PENDING:'待取数', READY:'已取得', REFERENCE:'最近公告'};
 
 function metricBadge(item) {
   return `<span class="quality-badge ${escapeHtml(item.data_state || 'PENDING')}">${stateLabels[item.data_state] || '待取数'}</span>`;
@@ -212,12 +252,14 @@ function metricBadge(item) {
 
 export function angleEvidenceMarkup(items) {
   return items.map(item => {
-    const observation = item.source === 'DEMO' ? '真实数据尚未接入'
+    const observation = item.data_state === 'REFERENCE' ? `公告 ${item.observation_date}`
+      : item.source === 'DEMO' ? '真实数据尚未接入'
       : item.period_month || item.report_period || item.observation_date || '无有效观测日期';
     return `<article class="angle-metric">
       <div><h3>${escapeHtml(item.name)}</h3>${metricBadge(item)}</div><strong class="angle-value">${escapeHtml(item.display_value || (item.data_state === 'DEMO' ? '待接入' : '—'))}</strong>
       <p>${escapeHtml(observation)}${item.change_display ? ` · ${escapeHtml(item.change_display)}` : ''}</p>
-      <p>${escapeHtml(item.description)}</p>${['ERROR','PARTIAL'].includes(item.data_state) ? `<p class="${item.data_state === 'ERROR' ? 'error-copy' : 'stale-copy'}">${escapeHtml(item.error_message)}</p>` : ''}
+      <p>${escapeHtml(item.description)}</p>${item.error_message && ['ERROR','PARTIAL','PENDING'].includes(item.data_state) ? `<p class="${item.data_state === 'ERROR' ? 'error-copy' : 'stale-copy'}">${escapeHtml(item.error_message)}</p>` : ''}
+      ${item.data_state === 'STALE' && item.expected_observation_date && item.expected_observation_date !== item.observation_date ? `<p class="stale-copy">此快照预期取得 ${escapeHtml(item.expected_observation_date)} 的观测。</p>` : ''}
       ${item.data_state === 'STALE' ? '<p class="stale-copy">此读数已过期，不能代表当前市场。</p>' : ''}
       ${(item.observations || []).map(row => `<p>${escapeHtml(row.label)} · ${escapeHtml(row.value)}</p>`).join('')}
       ${(item.ranking || []).map(row => `<p>${escapeHtml(row.rank)}. ${escapeHtml(row.name)} · ${escapeHtml(row.pct_change)}</p>`).join('')}
