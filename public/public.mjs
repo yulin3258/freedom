@@ -1,7 +1,7 @@
 import {
-  angleEvidenceMarkup, dailyFreshnessDate, evidenceFor, insightMarkup, isMarketDate, loadMarketViews, marketOverviewMarkup, metricForDate,
+  angleEvidenceMarkup, dailyFreshnessDate, evidenceFor, insightMarkup, isMarketDate, loadMarketViews, marketBriefMarkup, marketOverviewMarkup, metricForDate,
   optionExpiryMarkup, optionRatiosMarkup,
-} from './market-views.mjs?v=783f17dec501';
+} from './market-views.mjs?v=d2f9ad44394b';
 
 const $ = selector => document.querySelector(selector);
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
@@ -108,6 +108,7 @@ function renderSnapshot() {
   $('#snapshot-editions').hidden = !snapshot.close;
   $('#close-edition').setAttribute('aria-pressed', String(activeEdition === 'close'));
   $('#backfill-edition').setAttribute('aria-pressed', String(activeEdition === 'backfill'));
+  $('#market-brief').innerHTML = marketBriefMarkup(edition.insights['market-overview']);
   $('#market-cards').innerHTML = marketOverviewMarkup(views, readings, id => edition.insights[id]);
   updateNavigation();
 }

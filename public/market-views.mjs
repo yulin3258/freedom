@@ -321,6 +321,21 @@ export function insightMarkup(item, referenceDate, today) {
   return `${historical}${revised}<div class="insight-sections">${sections}</div><p class="insight-meta">${metadata}</p>`;
 }
 
+export function marketBriefMarkup(item) {
+  const { headline, session, trend, watch } = item?.summary ?? {};
+  const usable = item?.state === 'READY' && !item.evidence_updated && [headline, session, trend, watch].every(Boolean);
+  const message = item?.evidence_updated ? '该版本的数据已更新，AI 市场总结待刷新。'
+    : item?.message || '该版本暂无 AI 市场总结。';
+  return `<section class="surface market-brief" aria-labelledby="market-brief-title">
+    <h2 id="market-brief-title">AI 市场总结</h2>
+    ${usable ? `<div class="market-brief-body">
+      <div class="market-brief-lead"><h3>${escapeHtml(headline)}</h3><p>${escapeHtml(session)}</p></div>
+      <dl><div><dt>趋势</dt><dd>${escapeHtml(trend)}</dd></div>
+      <div><dt>异常与观察</dt><dd>${escapeHtml(watch)}</dd></div></dl>
+    </div>` : `<p class="insight-empty">${escapeHtml(message)}</p>`}
+  </section>`;
+}
+
 export function marketOverviewMarkup(views, metrics, insightFor) {
   const cards = [];
   const pending = [];
