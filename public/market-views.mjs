@@ -13,7 +13,11 @@ const timestamp = day => Date.parse(`${day}T00:00:00Z`);
 export function dailyFreshnessDate(snapshotDate, now = new Date()) {
   const cutoff = new Date(now.getTime() - (18 * 60 + 30) * 60 * 1000)
     .toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
-  return cutoff > snapshotDate ? cutoff : snapshotDate;
+  const date = new Date(timestamp(cutoff));
+  const weekday = date.getUTCDay();
+  if (weekday === 6 || weekday === 0) date.setUTCDate(date.getUTCDate() - (weekday === 6 ? 1 : 2));
+  const session = date.toISOString().slice(0, 10);
+  return session > snapshotDate ? session : snapshotDate;
 }
 
 export function isMarketDate(day) {
