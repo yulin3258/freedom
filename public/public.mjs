@@ -1,7 +1,7 @@
 import {
   angleEvidenceMarkup, dailyFreshnessDate, evidenceFor, insightMarkup, isMarketDate, loadMarketViews, marketBriefMarkup, marketOverviewMarkup, metricForDate,
   optionExpiryMarkup, optionRatiosMarkup,
-} from './market-views.mjs?v=f6eb63f7180f';
+} from './market-views.mjs?v=7dcab731c8b6';
 
 const $ = selector => document.querySelector(selector);
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });

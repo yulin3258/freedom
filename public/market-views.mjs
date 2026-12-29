@@ -1,5 +1,5 @@
 export async function loadMarketViews() {
-  const response = await fetch(new URL('./market-views.json?v=8300e9419f70', import.meta.url), { cache: 'no-store' });
+  const response = await fetch(new URL('./market-views.json?v=a92a9ec7f16a', import.meta.url), { cache: 'no-store' });
   if (!response.ok) throw new Error('市场视角目录读取失败');
   return response.json();
 }
@@ -340,6 +340,18 @@ export function marketBriefMarkup(item) {
   </section>`;
 }
 
+function breadthReading(metrics) {
+  const zbt = metrics.find(item => item.id === 'market.breadth.zbt');
+  if (!zbt || zbt.source === 'DEMO') return '';
+  if (zbt.data_state !== 'READY' || !Number.isFinite(zbt.value)) {
+    return '<p class="muted-trend">ZBT · 暂无有效读数</p>';
+  }
+  const status = zbt.observations?.find(row => row.label === '宽度状态')?.value;
+  const tag = status ? ' · ' + escapeHtml(status) : '';
+  const historical = zbt.observations?.some(row => row.label === '来源') ? ' · 重算' : '';
+  return `<p class="muted-trend">ZBT <strong>${zbt.value.toFixed(2)}%</strong>${tag}${historical}</p>`;
+}
+
 export function marketOverviewMarkup(views, metrics, insightFor) {
   const cards = [];
   const pending = [];
@@ -363,6 +375,7 @@ export function marketOverviewMarkup(views, metrics, insightFor) {
       <div class="dimension-head"><h2>${title}</h2></div>
       ${badges ? `<div class="quality-row">${badges}</div>` : ''}
       <p class="dimension-summary">${escapeHtml(view.conditional ? '已达交易异常提示条件，详情可查看触发依据。' : headline)}</p>
+      ${view.id === 'breadth' ? breadthReading(metrics) : ''}
       <div class="dimension-actions"><button type="button" data-angle="${id}">查看详情 ↗</button></div>
     </article>`);
   }
